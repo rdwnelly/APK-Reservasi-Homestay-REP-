@@ -25,7 +25,7 @@ const MobileBottomNav: React.FC = () => {
   };
 
   const getNavButtonClass = (isActive: boolean) => {
-    return `flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-2 transition-all duration-300 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500
+    return `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1.5 transition-all duration-300 text-[10px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500
     ${
       isActive
         ? "text-brand-600 bg-brand-50 shadow-sm font-bold"
@@ -34,8 +34,8 @@ const MobileBottomNav: React.FC = () => {
   };
 
   return (
-    <nav className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl shadow-theme-xl border border-gray-200 dark:border-gray-800 lg:hidden">
-      <ul className="flex justify-between items-center py-1.5 px-1.5">
+    <nav className="fixed bottom-2.5 left-1/2 z-40 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-2xl bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl shadow-theme-xl border border-gray-200 dark:border-gray-800 lg:hidden">
+      <ul className="flex justify-between items-center py-1 px-1">
         <li className="flex-1 text-center">
           <Link href="/" className={getNavButtonClass(pathname === "/")} aria-label="Dashboard">
             <PieChartIcon className="h-5 w-5" />

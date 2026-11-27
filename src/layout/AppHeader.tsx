@@ -47,9 +47,9 @@ const AppHeader: React.FC = () => {
   return (
     <header className="sticky top-0 flex w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 z-50 shadow-sm overflow-hidden transition-colors">
       <div className="flex flex-col items-center justify-between grow lg:flex-row lg:px-6 relative z-10">
-        <div className="flex items-center justify-between w-full gap-2 px-4 py-3 sm:gap-4 lg:justify-normal lg:px-0 lg:py-4">
+        <div className="flex items-center justify-between w-full gap-2 px-3 py-2 sm:px-4 sm:py-3 lg:justify-normal lg:px-0 lg:py-4">
           <button
-            className="items-center justify-center w-10 h-10 text-gray-500 border border-gray-200 rounded-xl z-99999 dark:border-gray-800 flex dark:text-gray-400 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+            className="items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-gray-500 border border-gray-200 rounded-xl z-99999 dark:border-gray-800 flex dark:text-gray-400 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
             onClick={handleToggle}
             aria-label="Toggle Sidebar"
           >
@@ -92,7 +92,7 @@ const AppHeader: React.FC = () => {
               alt="Logo Rumah Etnik Papua"
               width={160}
               height={50}
-              className="h-10 w-auto object-contain"
+              className="h-8 sm:h-10 w-auto object-contain"
             />
           </Link>
 

@@ -230,32 +230,32 @@ export default function Calendar({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* 1. TOP INTERACTIVE TOOLBAR & LEGEND */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-4 sm:p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-papua-primary/10 bg-[#FAF7F2] p-2.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         {/* ROOM FILTER BUTTONS & HOLIDAY TOGGLE */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[10.5px] font-bold text-papua-primary/60 uppercase tracking-wider mr-0.5">
             Filter:
           </span>
 
           <button
             onClick={() => setSelectedRoom("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
               selectedRoom === "all"
-                ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-xs"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
+                ? "bg-papua-primary text-white shadow-xs"
+                : "bg-white text-papua-primary border border-papua-primary/15 hover:bg-papua-primary/5"
             }`}
           >
-            Semua Kamar
+            Semua
           </button>
 
           <button
             onClick={() => setSelectedRoom("Double Room with AC")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 ${
               selectedRoom === "Double Room with AC"
                 ? "bg-blue-600 text-white shadow-xs"
-                : "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
+                : "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
             }`}
           >
             <span>❄️</span>
@@ -264,10 +264,10 @@ export default function Calendar({
 
           <button
             onClick={() => setSelectedRoom("Double Room with Fan")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 ${
               selectedRoom === "Double Room with Fan"
                 ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900"
+                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
             }`}
           >
             <span>🌿</span>
@@ -276,10 +276,10 @@ export default function Calendar({
 
           <button
             onClick={() => setSelectedRoom("Single Room with Fan")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 ${
               selectedRoom === "Single Room with Fan"
                 ? "bg-amber-600 text-white shadow-xs"
-                : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900"
+                : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
             }`}
           >
             <span>🛏️</span>
@@ -289,54 +289,54 @@ export default function Calendar({
           {/* TOGGLE LIBUR NASIONAL */}
           <button
             onClick={() => setShowHolidays(!showHolidays)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 ${
               showHolidays
-                ? "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900"
-                : "bg-gray-100 text-gray-400 opacity-60 dark:bg-gray-800"
+                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                : "bg-white text-papua-primary/40 border border-papua-primary/10"
             }`}
           >
             <span>🇮🇩</span>
-            <span>Libur Nasional</span>
+            <span>Libur</span>
           </button>
         </div>
 
         {/* VIEW SWITCHER BUTTONS (BULAN / MINGGU / AGENDA) */}
-        <div className="flex items-center gap-1.5 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl self-start lg:self-auto">
+        <div className="flex items-center gap-1 p-0.5 bg-papua-primary/5 border border-papua-primary/10 rounded-xl self-start lg:self-auto">
           <button
             onClick={() => handleViewChange("dayGridMonth")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
               activeView === "dayGridMonth"
-                ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
-                : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
+                ? "bg-white text-papua-primary shadow-xs"
+                : "text-papua-primary/60 hover:text-papua-primary"
             }`}
           >
             Bulan
           </button>
           <button
             onClick={() => handleViewChange("timeGridWeek")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
               activeView === "timeGridWeek"
-                ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
-                : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
+                ? "bg-white text-papua-primary shadow-xs"
+                : "text-papua-primary/60 hover:text-papua-primary"
             }`}
           >
             Minggu
           </button>
           <button
             onClick={() => handleViewChange("listMonth")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
               activeView === "listMonth"
-                ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
-                : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
+                ? "bg-white text-papua-primary shadow-xs"
+                : "text-papua-primary/60 hover:text-papua-primary"
             }`}
           >
-            Daftar Agenda
+            Agenda
           </button>
         </div>
       </div>
 
       {/* 2. FULLCALENDAR BOARD */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-3 sm:p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+      <div className="rounded-2xl border border-papua-primary/10 bg-white p-2 sm:p-4 overflow-hidden">
         <div className="custom-calendar overflow-x-auto">
           <FullCalendar
             ref={calendarRef}

@@ -4,8 +4,20 @@
 
 @theme {
   --font-*: initial;
+  --font-sans: var(--font-inter), Inter, sans-serif;
   --font-inter: Inter, sans-serif;
   --font-lora: Lora, serif;
+
+  /* Kit UI Bento SIK-REP / ARUM-REP */
+  --color-papua-primary: #4E342E;
+  --color-papua-primary-light: #6D4C42;
+  --color-papua-primary-dark: #2E1F1B;
+  --color-papua-accent: #FBC02D;
+  --color-papua-accent-dark: #F57F17;
+  --color-papua-green: #2E7D32;
+  --color-papua-green-dark: #1B5E20;
+  --color-papua-red: #C62828;
+  --color-papua-red-dark: #8E1515;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;
@@ -261,6 +273,15 @@
 }
 
 @utility no-scrollbar {
+  /* Chrome, Safari and Opera */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+@utility scrollbar-hide {
   /* Chrome, Safari and Opera */
   &::-webkit-scrollbar {
     display: none;
@@ -642,7 +663,7 @@ span.flatpickr-weekday,
   color: black;
 }
 .fc.fc-media-screen {
-  @apply min-h-screen;
+  @apply min-h-[420px] md:min-h-screen;
 }
 
 .input-date-icon::-webkit-inner-spin-button,

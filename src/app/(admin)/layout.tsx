@@ -42,7 +42,7 @@ export default function AdminLayout({
           {/* Header */}
           <AppHeader />
           {/* Page Content */}
-          <div className="p-3.5 sm:p-4 md:p-6 pb-28 lg:pb-8 mx-auto max-w-full">{children}</div>
+          <div className="px-2.5 py-3 sm:p-4 md:p-6 pb-24 lg:pb-8 mx-auto max-w-full">{children}</div>
         </div>
         {/* Mobile bottom navigation for easy touch access */}
         <div className="lg:hidden">

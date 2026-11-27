@@ -1,11 +1,43 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { db } from "@/lib/firebase";
 import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
-import { getStatusReservasiLabel, checkAndUpdateReservationStatus, formatDate, getTutupBukuRange } from "@/utils/reservationUtils";
+import {
+  getStatusReservasiLabel,
+  checkAndUpdateReservationStatus,
+  formatDate,
+  getTutupBukuRange,
+} from "@/utils/reservationUtils";
 import { exportRiwayatTutupBukuPDF } from "@/utils/pdfExportUtils";
+import {
+  BentoGrid,
+  Tile,
+  TileHeader,
+  StatTile,
+  PageHeader,
+  ActionChip,
+  Segmented,
+  Field,
+  inputKelas,
+  EmptyState,
+  LoadingTile,
+  CardList,
+  ListCard,
+  ListCardHeader,
+  ListCardActions,
+} from "@/components/ui/bento";
+import {
+  DocsIcon,
+  DownloadIcon,
+  CalenderIcon,
+  DollarLineIcon,
+  TimeIcon,
+  AlertIcon,
+  GroupIcon,
+  InfoIcon,
+  TrashBinIcon,
+} from "@/icons";
 
 interface RiwayatReservasi {
   id: string;
@@ -29,23 +61,19 @@ export default function RiwayatKunjunganPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(
     new Date().toISOString().slice(0, 7)
   );
-
-  // State Fitur Filter Tutup Buku (Tanggal 18 - Tanggal 17)
   const [filterMode, setFilterMode] = useState<"tutup_buku" | "bulanan" | "kustom">("tutup_buku");
 
-  // Hitung rentang tanggal Tutup Buku secara otomatis berdasarkan bulan acuan terpilih
   const defaultTutupBuku = useMemo(() => {
     const [yStr, mStr] = selectedMonth.split("-");
     const now = new Date();
     const y = Number(yStr) || now.getFullYear();
-    const m = Number(mStr) || (now.getMonth() + 1);
+    const m = Number(mStr) || now.getMonth() + 1;
     return getTutupBukuRange(y, m);
   }, [selectedMonth]);
 
   const [startDate, setStartDate] = useState<string>(defaultTutupBuku.startDate);
   const [endDate, setEndDate] = useState<string>(defaultTutupBuku.endDate);
 
-  // Sinkronisasi input tanggal saat bulan acuan atau mode filter berubah
   useEffect(() => {
     if (filterMode === "tutup_buku") {
       setStartDate(defaultTutupBuku.startDate);
@@ -60,8 +88,8 @@ export default function RiwayatKunjunganPage() {
     }
   }, [selectedMonth, filterMode, defaultTutupBuku]);
 
-  // State untuk Fitur Tahan Tekan Lama (Long Press) & Hapus
-  const [selectedItemToDelete, setSelectedItemToDelete] = useState<RiwayatReservasi | null>(null);
+  const [selectedItemToDelete, setSelectedItemToDelete] =
+    useState<RiwayatReservasi | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [pressingId, setPressingId] = useState<string | null>(null);
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -99,9 +127,7 @@ export default function RiwayatKunjunganPage() {
     }
   };
 
-  // Ambil data tamu dengan status "Selesai" atau "Batal" dari Firebase
   useEffect(() => {
-    // Panggil auto-update terlebih dahulu
     checkAndUpdateReservationStatus();
 
     const q = query(
@@ -110,37 +136,36 @@ export default function RiwayatKunjunganPage() {
     );
 
     let isMounted = true;
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      if (!isMounted) return;
-      const data = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      } as RiwayatReservasi));
-
-      // Urutkan berdasarkan tanggal check-out (terbaru dulu)
-      data.sort(
-        (a, b) =>
-          new Date(b.tgl_checkout).getTime() -
-          new Date(a.tgl_checkout).getTime()
-      );
-
-      setRiwayatList(data);
-      setIsLoading(false);
-    }, (error) => {
-      if (!isMounted) return;
-      console.warn("Firestore onSnapshot error:", error.message);
-      setIsLoading(false);
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        if (!isMounted) return;
+        const data = snapshot.docs.map(
+          (docSnap) => ({ id: docSnap.id, ...docSnap.data() } as RiwayatReservasi)
+        );
+        data.sort(
+          (a, b) => new Date(b.tgl_checkout).getTime() - new Date(a.tgl_checkout).getTime()
+        );
+        setRiwayatList(data);
+        setIsLoading(false);
+      },
+      (error) => {
+        if (!isMounted) return;
+        console.warn("Firestore onSnapshot error:", error.message);
+        setIsLoading(false);
+      }
+    );
 
     return () => {
       isMounted = false;
       try {
         unsubscribe();
-      } catch (e) {}
+      } catch {
+        // ignore
+      }
     };
   }, []);
 
-  // Filter data berdasarkan rentang Tanggal Mulai dan Tanggal Akhir (Tutup Buku 18-17 / Bulanan / Kustom)
   const filteredRiwayat = useMemo(() => {
     return riwayatList.filter((item) => {
       const dateToCheck = item.tgl_checkout || item.tgl_checkin;
@@ -151,28 +176,21 @@ export default function RiwayatKunjunganPage() {
 
   const getStatusColor = (status: string) => {
     if (status === "Lunas")
-      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      return "bg-papua-green/10 text-papua-green-dark border-papua-green/25";
     if (status === "DP" || status === "DP/Uang Muka")
-      return "bg-amber-100 text-amber-800 border-amber-200";
-    if (status === "Batal")
-      return "bg-rose-100 text-rose-800 border-rose-200";
-    return "bg-rose-100 text-rose-800 border-rose-200";
+      return "bg-papua-accent/20 text-papua-primary-dark border-papua-accent/40";
+    return "bg-papua-red/10 text-papua-red-dark border-papua-red/25";
   };
 
   const getSumberBadge = (sumber?: string) => {
     const name = sumber || "Langsung";
     const lower = name.toLowerCase();
-    if (lower.includes("traveloka"))
-      return "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800";
-    if (lower.includes("tiket"))
-      return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
-    if (lower.includes("agoda"))
-      return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800";
-    if (lower.includes("airbnb"))
-      return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800";
-    if (lower.includes("booking"))
-      return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800";
-    return "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800";
+    if (lower.includes("traveloka")) return "bg-sky-50 text-sky-700 border-sky-200";
+    if (lower.includes("tiket")) return "bg-amber-50 text-amber-800 border-amber-200";
+    if (lower.includes("agoda")) return "bg-rose-50 text-rose-700 border-rose-200";
+    if (lower.includes("airbnb")) return "bg-pink-50 text-pink-700 border-pink-200";
+    if (lower.includes("booking")) return "bg-blue-50 text-blue-700 border-blue-200";
+    return "bg-papua-primary/5 text-papua-primary border-papua-primary/15";
   };
 
   const getJumlahMalam = (inDate: string, outDate: string) => {
@@ -182,13 +200,13 @@ export default function RiwayatKunjunganPage() {
     return days > 0 ? `${Math.ceil(days)} Malam` : "-";
   };
 
-  // Rekap Finansial Tutup Buku (Pemasukan, DP, Piutang, Total Tamu)
   const totals = useMemo(() => {
     return filteredRiwayat.reduce(
       (acc, item) => {
-        const amount = Number(item.total_tagihan?.replace?.(/[^0-9-]/g, "") || item.total_tagihan) || 0;
+        const amount =
+          Number(item.total_tagihan?.replace?.(/[^0-9-]/g, "") || item.total_tagihan) || 0;
         const status = item.status_bayar?.toLowerCase() || "";
-        
+
         if (status === "lunas") {
           acc.pemasukanLunas += amount;
           acc.totalCash += amount;
@@ -204,7 +222,14 @@ export default function RiwayatKunjunganPage() {
         acc.totalGuests += Number(item.jumlah_tamu) || 1;
         return acc;
       },
-      { pemasukanLunas: 0, totalDP: 0, piutangBelumBayar: 0, totalCash: 0, totalBatal: 0, totalGuests: 0 }
+      {
+        pemasukanLunas: 0,
+        totalDP: 0,
+        piutangBelumBayar: 0,
+        totalCash: 0,
+        totalBatal: 0,
+        totalGuests: 0,
+      }
     );
   }, [filteredRiwayat]);
 
@@ -216,483 +241,409 @@ export default function RiwayatKunjunganPage() {
     }).format(angka);
   };
 
-  // Get available months from data
-  const availableMonths = Array.from(
-    new Set(riwayatList.map((item) => item.tgl_checkout.slice(0, 7)))
-  ).sort()
-    .reverse();
-
-  if (isLoading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <p className="text-xl font-bold text-amber-900 animate-pulse">
-          Memuat riwayat kunjungan...
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
-      {/* Header Halaman */}
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            Riwayat Kunjungan Tamu & Tutup Buku
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Data kunjungan & rekapitulasi keuangan (Pemasukan, DP, Piutang) periode Tutup Buku (Tgl 18 s/d 17).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
+      <PageHeader
+        icon={DocsIcon}
+        title="Riwayat Kunjungan & Tutup Buku"
+        subtitle="Arsip kunjungan & rekapitulasi keuangan periode Tutup Buku (Tgl 18 s/d 17)."
+        actions={
+          <ActionChip
+            variant="red"
+            icon={DownloadIcon}
             onClick={() => exportRiwayatTutupBukuPDF(filteredRiwayat, startDate, endDate, totals)}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-500/30 hover:bg-rose-700 transition-all active:scale-95"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            📄 Download PDF Tutup Buku
-          </button>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-            <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            💡 Tahan tekan lama baris untuk hapus
-          </span>
-        </div>
-      </div>
+            Download PDF Tutup Buku
+          </ActionChip>
+        }
+      />
 
-      <div className="flex flex-col gap-4 sm:gap-6 relative">
-        {/* PANEL FILTER PERIODE TUTUP BUKU (TGL 18 S/D 17) */}
-        <div className="rounded-2xl border border-blue-100 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3.5">
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span>📘 Filter Periode Laporan Tutup Buku</span>
-                {filterMode === "tutup_buku" && (
-                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] sm:text-xs font-extrabold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
-                    Otomatis 18 - 17
-                  </span>
-                )}
-              </h3>
-              <p className="text-[11px] sm:text-xs text-gray-500 mt-0.5">
-                Menyaring data kunjungan & keuangan pada rentang Tanggal Mulai (18) sampai Tanggal Akhir (17).
-              </p>
-            </div>
-            
-            {/* Mode Switcher */}
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setFilterMode("tutup_buku")}
-                className={`rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-bold transition text-center truncate ${
-                  filterMode === "tutup_buku"
-                    ? "bg-white text-blue-700 shadow dark:bg-gray-700 dark:text-white"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-400"
-                }`}
-              >
-                📘 Tutup Buku
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode("bulanan")}
-                className={`rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-bold transition text-center truncate ${
-                  filterMode === "bulanan"
-                    ? "bg-white text-blue-700 shadow dark:bg-gray-700 dark:text-white"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-400"
-                }`}
-              >
-                📆 Bulanan
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode("kustom")}
-                className={`rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-bold transition text-center truncate ${
-                  filterMode === "kustom"
-                    ? "bg-white text-blue-700 shadow dark:bg-gray-700 dark:text-white"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-400"
-                }`}
-              >
-                ⚙️ Custom
-              </button>
-            </div>
-          </div>
+      {isLoading ? (
+        <BentoGrid>
+          <LoadingTile size="full" text="Memuat riwayat kunjungan..." />
+        </BentoGrid>
+      ) : (
+        <BentoGrid>
+          {/* PANEL FILTER PERIODE */}
+          <Tile size="full">
+            <TileHeader
+              icon={CalenderIcon}
+              title="Filter Periode Laporan Tutup Buku"
+              subtitle="Menyaring data kunjungan & keuangan pada rentang Tanggal Mulai (18) sampai Tanggal Akhir (17)."
+              action={
+                <Segmented
+                  value={filterMode}
+                  onChange={setFilterMode}
+                  options={[
+                    { value: "tutup_buku", label: "Tutup Buku" },
+                    { value: "bulanan", label: "Bulanan" },
+                    { value: "kustom", label: "Custom" },
+                  ]}
+                />
+              }
+            />
 
-          {/* Form Inputs Filter */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 items-end">
-            <div>
-              <label className="mb-1 block text-[11px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Pilih Bulan Periode Tutup Buku
-              </label>
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 bg-gray-50/50 py-2 px-3 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 items-end">
+              <Field label="Bulan Acuan">
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className={inputKelas}
+                />
+              </Field>
+              <Field label="Tanggal Mulai (Tgl 18)">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setFilterMode("kustom");
+                  }}
+                  className={inputKelas}
+                />
+              </Field>
+              <Field label="Tanggal Akhir (Tgl 17)">
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setFilterMode("kustom");
+                  }}
+                  className={inputKelas}
+                />
+              </Field>
             </div>
 
-            <div>
-              <label className="mb-1 block text-[11px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Tanggal Mulai (Tgl 18)
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setFilterMode("kustom");
-                }}
-                className="w-full rounded-xl border border-gray-300 bg-gray-50/50 py-2 px-3 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Tanggal Akhir (Tgl 17)
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
-                  setFilterMode("kustom");
-                }}
-                className="w-full rounded-xl border border-gray-300 bg-gray-50/50 py-2 px-3 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium"
-              />
-            </div>
-          </div>
-
-          {/* Banner Status Periode Aktif */}
-          <div className="rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50/50 p-3 dark:from-blue-950/40 dark:to-indigo-950/20 border border-blue-100 dark:border-blue-900/40 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-blue-950 dark:text-blue-200 gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
-              <span className="font-bold text-blue-700 dark:text-blue-400">📅 Rentang Tutup Buku:</span>
-              <span className="font-semibold bg-white dark:bg-gray-800 px-2 py-0.5 rounded-lg border border-blue-200 dark:border-blue-800 shadow-sm">
-                {formatDate(startDate)} <span className="text-blue-500 font-bold">s/d</span> {formatDate(endDate)}
+            <div className="mt-3 rounded-xl md:rounded-2xl bg-[#FAF7F2] p-2.5 md:p-3 border border-papua-primary/10 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] md:text-xs gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-papua-primary">Rentang Tutup Buku:</span>
+                <span className="font-semibold bg-white px-2.5 py-0.5 rounded-full border border-papua-primary/15">
+                  {formatDate(startDate)} s/d {formatDate(endDate)}
+                </span>
+              </div>
+              <span className="font-bold text-[10.5px] md:text-[11px] bg-papua-primary text-white px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+                {filteredRiwayat.length} Reservasi
               </span>
             </div>
-            <span className="font-bold text-[11px] bg-blue-600 text-white px-2.5 py-0.5 rounded-full shadow-sm shadow-blue-500/20 self-start sm:self-auto">
-              {filteredRiwayat.length} Reservasi Ditemukan
-            </span>
-          </div>
-        </div>
+          </Tile>
 
-        {/* SUMMARY FINANCIAL CARDS (2x2 Grid on Mobile) */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          {/* Pemasukan Lunas */}
-          <div className="group rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50/50 p-3.5 sm:p-6 shadow-sm transition-all duration-300 dark:border-emerald-800/30 dark:from-emerald-900/20 dark:to-teal-900/10">
-            <div className="flex items-start justify-between gap-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 truncate">
-                  Pemasukan (Lunas)
-                </p>
-                <h3 className="text-base sm:text-2xl font-extrabold text-emerald-900 dark:text-emerald-200 mt-1 truncate">
-                  {formatRupiah(totals.pemasukanLunas)}
-                </h3>
-                <p className="text-[9px] sm:text-[11px] text-emerald-600/70 dark:text-emerald-400/70 mt-0.5 truncate">
-                  Status Lunas 18-17
-                </p>
-              </div>
-              <div className="flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-800/50 dark:text-emerald-300 flex-shrink-0">
-                <svg className="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              </div>
-            </div>
-          </div>
+          {/* 4 UBIN KEUANGAN + 1 UBIN ARSIP */}
+          <StatTile
+            size="xs"
+            label="Pemasukan (Lunas)"
+            value={formatRupiah(totals.pemasukanLunas)}
+            icon={DollarLineIcon}
+            tone="greenSoft"
+            hint="Status Lunas 18-17"
+          />
+          <StatTile
+            size="xs"
+            label="DP (Uang Muka)"
+            value={formatRupiah(totals.totalDP)}
+            icon={TimeIcon}
+            tone="accentSoft"
+            hint="Uang muka masuk"
+          />
+          <StatTile
+            size="xs"
+            label="Piutang (Belum Bayar)"
+            value={formatRupiah(totals.piutangBelumBayar)}
+            icon={AlertIcon}
+            tone="redSoft"
+            hint="Sisa tagihan tamu"
+          />
+          <StatTile
+            size="xs"
+            label="Total Tamu"
+            value={`${totals.totalGuests} Orang`}
+            icon={GroupIcon}
+            hint={`${filteredRiwayat.length} reservasi`}
+          />
+          <StatTile
+            size="side"
+            label="Kas Masuk (Lunas + DP)"
+            value={formatRupiah(totals.totalCash)}
+            icon={DollarLineIcon}
+            tone="soft"
+            hint="Tahan tekan lama baris untuk hapus arsip"
+          />
 
-          {/* DP (Uang Muka) */}
-          <div className="group rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-orange-50/50 p-3.5 sm:p-6 shadow-sm transition-all duration-300 dark:border-amber-800/30 dark:from-amber-900/20 dark:to-orange-900/10">
-            <div className="flex items-start justify-between gap-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 truncate">
-                  DP (Uang Muka)
-                </p>
-                <h3 className="text-base sm:text-2xl font-extrabold text-amber-900 dark:text-amber-200 mt-1 truncate">
-                  {formatRupiah(totals.totalDP)}
-                </h3>
-                <p className="text-[9px] sm:text-[11px] text-amber-600/70 dark:text-amber-400/70 mt-0.5 truncate">
-                  Uang muka masuk
-                </p>
-              </div>
-              <div className="flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-800/50 dark:text-amber-300 flex-shrink-0">
-                <svg className="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              </div>
-            </div>
-          </div>
+          {/* DAFTAR KARTU & TABEL ARSIP */}
+          <Tile size="full">
+            <TileHeader
+              icon={DocsIcon}
+              title={`Arsip Kunjungan (${filteredRiwayat.length})`}
+              subtitle="Ketuk ikon hapus atau tahan tekan lama baris untuk menghapus arsip kunjungan."
+            />
 
-          {/* Piutang (Belum Bayar) */}
-          <div className="group rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-pink-50/50 p-3.5 sm:p-6 shadow-sm transition-all duration-300 dark:border-rose-800/30 dark:from-rose-900/20 dark:to-pink-900/10">
-            <div className="flex items-start justify-between gap-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
-                  Piutang (Belum Bayar)
-                </p>
-                <h3 className="text-base sm:text-2xl font-extrabold text-rose-900 dark:text-rose-200 mt-1 truncate">
-                  {formatRupiah(totals.piutangBelumBayar)}
-                </h3>
-                <p className="text-[9px] sm:text-[11px] text-rose-600/70 dark:text-rose-400/70 mt-0.5 truncate">
-                  Sisa tagihan tamu
-                </p>
-              </div>
-              <div className="flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-800/50 dark:text-rose-300 flex-shrink-0">
-                <svg className="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-              </div>
-            </div>
-          </div>
-
-          {/* Total Guests */}
-          <div className="group rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-cyan-50/50 p-3.5 sm:p-6 shadow-sm transition-all duration-300 dark:border-blue-800/30 dark:from-blue-900/20 dark:to-cyan-900/10">
-            <div className="flex items-start justify-between gap-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">
-                  Total Tamu & Reservasi
-                </p>
-                <h3 className="text-base sm:text-2xl font-extrabold text-blue-900 dark:text-blue-200 mt-1 truncate">
-                  {totals.totalGuests} <span className="text-xs font-medium">Orang</span>
-                </h3>
-                <p className="text-[9px] sm:text-[11px] text-blue-600/70 dark:text-blue-400/70 mt-0.5 truncate">
-                  {filteredRiwayat.length} Reservasi
-                </p>
-              </div>
-              <div className="flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-800/50 dark:text-blue-300 flex-shrink-0">
-                <svg className="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* TABLE SECTION */}
-        <div className="rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
-          <div className="w-full overflow-x-auto custom-scrollbar">
             {filteredRiwayat.length === 0 ? (
-              <div className="py-16 text-center">
-                <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gray-50 text-gray-400 mb-4 dark:bg-gray-800">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
-                </div>
-                <p className="text-base font-semibold text-gray-900 dark:text-white">Tidak ada data kunjungan</p>
-                <p className="text-sm text-gray-500 mt-1">Belum ada tamu yang checkout pada bulan ini.</p>
-              </div>
+              <EmptyState icon={DocsIcon} title="Tidak ada data kunjungan">
+                Belum ada tamu yang checkout pada periode ini.
+              </EmptyState>
             ) : (
-              <table className="w-full text-left text-sm text-gray-500 dark:text-gray-400 border-collapse">
-                <thead className="bg-gray-50/50 text-[11px] uppercase tracking-wider text-gray-500 dark:bg-gray-800/30 dark:text-gray-400">
-                  <tr>
-                    <th className="px-6 py-4 font-semibold whitespace-nowrap">ID & Nama Tamu</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">No. HP</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">Kamar</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">Sumber (OTA)</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">Check-in</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">Check-out</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap">Durasi</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap text-center">Tagihan</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap text-center">Status</th>
-                    <th className="px-6 py-4 font-semibold whitespace-nowrap text-center">Pembayaran</th>
-                    <th className="px-4 py-4 font-semibold whitespace-nowrap text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <>
+                <CardList columns={1} className="lg:hidden">
                   {filteredRiwayat.map((item) => (
-                    <tr
+                    <ListCard
                       key={item.id}
+                      tone="soft"
+                      active={pressingId === item.id}
                       onTouchStart={() => startLongPress(item)}
                       onTouchEnd={cancelLongPress}
                       onTouchMove={cancelLongPress}
-                      onMouseDown={() => startLongPress(item)}
-                      onMouseUp={cancelLongPress}
-                      onMouseLeave={cancelLongPress}
-                      className={`select-none cursor-pointer transition-all duration-200 ${
-                        pressingId === item.id
-                          ? "bg-rose-100/80 dark:bg-rose-950/50 scale-[0.99] ring-2 ring-rose-500/50"
-                          : "hover:bg-gray-50/50 dark:hover:bg-gray-800/20"
-                      }`}
                     >
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-[10px] font-bold text-gray-400">
-                          #{item.id?.slice(0, 6).toUpperCase()}
-                        </p>
-                        <p className="font-bold text-gray-900 dark:text-white mt-0.5">
-                          {item.nama_tamu}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {item.jumlah_tamu ? `${item.jumlah_tamu} orang` : "-"}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <p className="text-sm text-gray-900 dark:text-white">
-                          {item.no_hp}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">
-                          {item.id_kamar}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      <ListCardHeader
+                        avatar={item.nama_tamu?.charAt(0).toUpperCase() || "T"}
+                        title={item.nama_tamu}
+                        subtitle={`#${item.id?.slice(0, 6).toUpperCase()} • ${item.no_hp || "-"}`}
+                        badge={
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border ${getStatusColor(
+                              item.status_bayar
+                            )}`}
+                          >
+                            {item.status_bayar}
+                          </span>
+                        }
+                      />
+                      <div className="grid grid-cols-2 gap-1.5 text-[11px] mt-2.5">
+                        <div className="rounded-xl bg-white p-2 border border-papua-primary/10">
+                          <span className="text-[9px] uppercase font-bold text-papua-primary/50 block">
+                            Kamar & Sumber
+                          </span>
+                          <span className="font-bold text-papua-primary block leading-tight break-words">
+                            {item.id_kamar}
+                          </span>
+                          <span className="text-[10px] text-papua-primary/65">
+                            {item.sumber_booking || "Langsung"}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-white p-2 border border-papua-primary/10">
+                          <span className="text-[9px] uppercase font-bold text-papua-primary/50 block">
+                            Jadwal & Tagihan
+                          </span>
+                          <span className="font-semibold text-papua-primary block text-[10.5px] leading-tight">
+                            {formatDate(item.tgl_checkin)} – {formatDate(item.tgl_checkout)}
+                          </span>
+                          <span className="font-extrabold text-papua-primary tabular-nums">
+                            {item.total_tagihan ? formatRupiah(Number(item.total_tagihan)) : "-"}
+                          </span>
+                        </div>
+                      </div>
+                      <ListCardActions>
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide border ${getSumberBadge(item.sumber_booking)}`}
-                        >
-                          {item.sumber_booking || "Langsung"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <p className="text-xs font-medium text-gray-900 dark:text-white">
-                          {formatDate(item.tgl_checkin)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <p className="text-xs font-medium text-gray-900 dark:text-white">
-                          {formatDate(item.tgl_checkout)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 tracking-wide">
-                          {getJumlahMalam(item.tgl_checkin, item.tgl_checkout)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-center">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                          {item.total_tagihan
-                            ? formatRupiah(Number(item.total_tagihan))
-                            : "-"}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide border ${getStatusReservasiLabel(item.status_reservasi).color}`}
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border ${
+                            getStatusReservasiLabel(item.status_reservasi).color
+                          }`}
                         >
                           {getStatusReservasiLabel(item.status_reservasi).label}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide border ${getStatusColor(item.status_bayar)}`}
-                        >
-                          {item.status_bayar}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          title="Klik atau Tahan Tekan Lama baris ini untuk menghapus"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedItemToDelete(item);
-                          }}
-                          className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+                          onClick={() => setSelectedItemToDelete(item)}
+                          className="inline-flex items-center gap-1 rounded-full bg-papua-red/10 px-3 py-1.5 text-xs font-bold text-papua-red-dark hover:bg-papua-red/20 transition"
                         >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
+                          <TrashBinIcon className="w-3.5 h-3.5" />
+                          Hapus
                         </button>
-                      </td>
-                    </tr>
+                      </ListCardActions>
+                    </ListCard>
                   ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                </CardList>
 
-          {/* Summary Row */}
-          {filteredRiwayat.length > 0 && (
-            <div className="bg-gray-50/50 dark:bg-gray-800/20 border-t border-gray-100 dark:border-gray-800 p-4 px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="hidden lg:block w-full overflow-x-auto custom-scrollbar">
+                  <table className="w-full text-left text-sm text-papua-primary/70 border-collapse">
+                    <thead className="bg-[#FAF7F2] text-[11px] uppercase tracking-wider text-papua-primary/70 font-bold border-y border-papua-primary/10">
+                      <tr>
+                        <th className="px-4 py-3.5 whitespace-nowrap">ID & Nama Tamu</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">No. HP</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Kamar</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Sumber (OTA)</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Check-in / Out</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Durasi</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap text-center">Tagihan</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap text-center">Status</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap text-center">Pembayaran</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-papua-primary/10">
+                      {filteredRiwayat.map((item) => (
+                        <tr
+                          key={item.id}
+                          onMouseDown={() => startLongPress(item)}
+                          onMouseUp={cancelLongPress}
+                          onMouseLeave={cancelLongPress}
+                          className={`select-none cursor-pointer transition-colors ${
+                            pressingId === item.id
+                              ? "bg-papua-red/10"
+                              : "hover:bg-[#FAF7F2]/60"
+                          }`}
+                        >
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <p className="text-[10px] font-bold text-papua-primary/45">
+                              #{item.id?.slice(0, 6).toUpperCase()}
+                            </p>
+                            <p className="font-bold text-papua-primary">{item.nama_tamu}</p>
+                            <p className="text-xs text-papua-primary/60">
+                              {item.jumlah_tamu ? `${item.jumlah_tamu} orang` : "-"}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap text-xs text-papua-primary">
+                            {item.no_hp}
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-papua-primary">
+                            {item.id_kamar}
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${getSumberBadge(
+                                item.sumber_booking
+                              )}`}
+                            >
+                              {item.sumber_booking || "Langsung"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap text-xs">
+                            <p className="font-medium text-papua-primary">
+                              {formatDate(item.tgl_checkin)}
+                            </p>
+                            <p className="text-papua-primary/60">
+                              {formatDate(item.tgl_checkout)}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <span className="inline-flex items-center rounded-full bg-papua-primary/5 border border-papua-primary/15 px-2.5 py-0.5 text-[10px] font-bold text-papua-primary">
+                              {getJumlahMalam(item.tgl_checkin, item.tgl_checkout)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap text-center font-bold text-papua-primary">
+                            {item.total_tagihan
+                              ? formatRupiah(Number(item.total_tagihan))
+                              : "-"}
+                          </td>
+                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border ${
+                                getStatusReservasiLabel(item.status_reservasi).color
+                              }`}
+                            >
+                              {getStatusReservasiLabel(item.status_reservasi).label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border ${getStatusColor(
+                                item.status_bayar
+                              )}`}
+                            >
+                              {item.status_bayar}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedItemToDelete(item);
+                              }}
+                              className="inline-flex items-center justify-center p-2 text-papua-primary/50 hover:text-papua-red hover:bg-papua-red/10 rounded-full transition-colors"
+                              title="Hapus arsip"
+                            >
+                              <TrashBinIcon className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </Tile>
+
+          {/* INFO TAMBAHAN */}
+          <Tile size="full" tone="soft">
+            <TileHeader icon={InfoIcon} title="Tentang Riwayat Kunjungan" />
+            <ul className="text-xs md:text-sm text-papua-primary/80 list-disc ml-4 space-y-1.5 leading-relaxed">
+              <li>
+                Data di halaman ini merupakan arsip tamu yang sudah checkout atau reservasi
+                dibatalkan.
+              </li>
+              <li>
+                Sistem secara otomatis memindahkan tamu ke status <strong>Selesai</strong> ketika
+                tanggal checkout sudah lewat.
+              </li>
+              <li>
+                Tahan tekan lama pada baris/kartu (atau ketuk ikon hapus) untuk menghapus riwayat
+                kunjungan.
+              </li>
+            </ul>
+          </Tile>
+        </BentoGrid>
+      )}
+
+      {/* MODAL KONFIRMASI HAPUS */}
+      {selectedItemToDelete && (
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-papua-primary/15 space-y-4">
+            <div className="flex items-center gap-3 text-papua-red-dark">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-papua-red/10">
+                <TrashBinIcon className="w-5 h-5" />
+              </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Ringkasan Tutup Buku ({formatDate(startDate)} - {formatDate(endDate)})
+                <h3 className="text-base font-bold text-papua-primary">
+                  Hapus Riwayat Kunjungan
+                </h3>
+                <p className="text-xs text-papua-primary/65">
+                  Apakah Anda yakin ingin menghapus data ini?
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <p className="text-[10px] uppercase font-bold text-gray-400">Total Tamu</p>
-                    <p className="text-sm font-bold text-gray-900 dark:text-white">{totals.totalGuests} Orang</p>
-                  </div>
-                </div>
-                <div className="h-8 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block"></div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <p className="text-[10px] uppercase font-bold text-gray-400">Pemasukan (Lunas + DP)</p>
-                    <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{formatRupiah(totals.totalCash)}</p>
-                  </div>
-                </div>
-              </div>
             </div>
-          )}
-        </div>
 
-        {/* INFORMASI TAMBAHAN */}
-        <div className="mt-2 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50/50 p-6 shadow-sm border border-blue-100/50 dark:from-blue-900/20 dark:to-indigo-900/10 dark:border-blue-800/30 flex gap-4 items-start transition-all hover:shadow-md">
-          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-blue-900 dark:text-blue-400 mb-2">Tentang Riwayat Kunjungan</h3>
-            <ul className="text-sm text-blue-800/80 dark:text-blue-200/70 list-disc list-outside ml-4 space-y-1.5 leading-relaxed">
-              <li>Data di halaman ini merupakan arsip tamu yang sudah checkout atau reservasi dibatalkan.</li>
-              <li>Sistem secara otomatis memindahkan tamu ke status <span className="font-semibold">Selesai</span> ketika tanggal checkout sudah lewat.</li>
-              <li><span className="font-semibold text-rose-700 dark:text-rose-300">Tahan tekan lama</span> pada baris tabel (atau klik ikon sampah) untuk menghapus riwayat kunjungan.</li>
-              <li>Semua data tersimpan di database untuk keperluan pelaporan keuangan dan audit operasional.</li>
-              <li>Gunakan filter bulan di atas untuk melihat ringkasan pendapatan dan kunjungan per bulan dengan mudah.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* MODAL KONFIRMASI HAPUS (LONG PRESS ACTION) */}
-      {selectedItemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/40">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
+            <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-2 border border-papua-primary/10 text-xs">
+              <div className="flex justify-between">
+                <span className="text-papua-primary/60">Nama Tamu:</span>
+                <span className="font-bold text-papua-primary">
+                  {selectedItemToDelete.nama_tamu}
+                </span>
               </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Hapus Riwayat Kunjungan</h3>
-                <p className="text-xs text-gray-500">Apakah Anda yakin ingin menghapus data ini?</p>
+              <div className="flex justify-between">
+                <span className="text-papua-primary/60">Kamar:</span>
+                <span className="font-semibold text-papua-primary">
+                  {selectedItemToDelete.id_kamar}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-papua-primary/60">Jadwal:</span>
+                <span className="font-medium text-papua-primary">
+                  {formatDate(selectedItemToDelete.tgl_checkin)} -{" "}
+                  {formatDate(selectedItemToDelete.tgl_checkout)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-papua-primary/60">Total Tagihan:</span>
+                <span className="font-bold text-papua-green-dark">
+                  {selectedItemToDelete.total_tagihan
+                    ? formatRupiah(Number(selectedItemToDelete.total_tagihan))
+                    : "-"}
+                </span>
               </div>
             </div>
 
-            <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/50 space-y-2 mb-6 border border-gray-100 dark:border-gray-800 text-xs">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Nama Tamu:</span>
-                <span className="font-bold text-gray-900 dark:text-white">{selectedItemToDelete.nama_tamu}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Kamar:</span>
-                <span className="font-medium text-gray-900 dark:text-white">{selectedItemToDelete.id_kamar}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Check-in / Check-out:</span>
-                <span className="font-medium text-gray-900 dark:text-white">{formatDate(selectedItemToDelete.tgl_checkin)} - {formatDate(selectedItemToDelete.tgl_checkout)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Sumber Booking:</span>
-                <span className="font-medium text-gray-900 dark:text-white">{selectedItemToDelete.sumber_booking || "Langsung"}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Total Tagihan:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">{selectedItemToDelete.total_tagihan ? formatRupiah(Number(selectedItemToDelete.total_tagihan)) : "-"}</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
+            <div className="flex justify-end gap-2.5">
+              <ActionChip
+                variant="ghost"
                 disabled={isDeleting}
                 onClick={() => setSelectedItemToDelete(null)}
-                className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 transition"
               >
                 Batal
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDeleteItem}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50 transition shadow-md shadow-rose-600/20"
-              >
+              </ActionChip>
+              <ActionChip variant="red" disabled={isDeleting} onClick={handleDeleteItem}>
                 {isDeleting ? "Menghapus..." : "Ya, Hapus Data"}
-              </button>
+              </ActionChip>
             </div>
           </div>
         </div>
